@@ -47,17 +47,17 @@ li.ask span{flex:1 1 100%}
 .ctl{position:absolute;right:4px;top:50%;margin-top:-14px;display:flex;gap:2px}
 .ctl button{width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:var(--mute);border-radius:4px}
 .ctl button:hover{color:var(--ink);background:var(--bg)}
-#chords{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--bh) + 12px);width:204px;max-height:calc(100vh - var(--bh) - 40px);overflow:auto;z-index:4;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:10px}
+#chords{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--bh) + 12px);width:220px;max-height:calc(100vh - var(--bh) - 40px);overflow:auto;z-index:4;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:10px}
 .chh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px}
 .chh button{width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:var(--mute);border-radius:4px}
 .chh button:hover{color:var(--ink);background:var(--bg)}
 .chg{display:grid;grid-template-columns:1fr 1fr;gap:8px 4px}
 .cd{margin:0;text-align:center;color:var(--ink)}
 .cd figcaption{font-weight:700;font-size:16px;color:var(--chord)}
-.cd svg{width:100%;height:auto;max-width:84px}
+.cd svg{width:100%;height:auto;max-width:102px}
 .ap{display:block;font-size:11px;color:var(--mute)}
 main.editing ~ #chords{display:none}
-@media (min-width:1000px){.layout.hasch{padding-right:232px}}
+@media (min-width:1000px){.layout.hasch{padding-right:248px}}
 .item{padding-right:38px}
 .rm{position:absolute;right:6px;top:50%;margin-top:-14px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:var(--mute);border-radius:4px;line-height:1}
 .rm:hover{color:var(--ink);background:var(--bg)}
@@ -377,11 +377,11 @@ function shapeFor(name){var m=/^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/.exec(n
   else return null;
   if(s.bar.fret===0)s.bar=null;return s}
 function svg(s){var f=s.f,b=s.bar,pos=f.filter(function(x){return x>0}),mx=pos.length?Math.max.apply(null,pos):0,mn=pos.length?Math.min.apply(null,pos):1,base=mx<=4?1:mn,X0=16,Y0=24,dx=10,dy=14,rows=4,o="";
-  o+='<svg viewBox="0 0 84 100" width="84" height="100" role="img" aria-label="Fingering for '+esc(s.name)+'" fill="none" stroke="currentColor" stroke-width="1">';
+  o+='<svg viewBox="0 0 102 100" width="102" height="100" role="img" aria-label="Fingering for '+esc(s.name)+'" fill="none" stroke="currentColor" stroke-width="1">';
   for(var r=0;r<=rows;r++)o+='<line x1="'+X0+'" y1="'+(Y0+r*dy)+'" x2="'+(X0+5*dx)+'" y2="'+(Y0+r*dy)+'"'+(r===0&&base===1?' stroke-width="3"':"")+"/>";
   for(var i=0;i<6;i++)o+='<line x1="'+(X0+i*dx)+'" y1="'+Y0+'" x2="'+(X0+i*dx)+'" y2="'+(Y0+rows*dy)+'"/>';
-  if(base>1)o+='<text x="70" y="'+(Y0+dy*0.5+3)+'" fill="currentColor" stroke="none" font-size="9">'+base+"fr</text>";
-  if(b){var by=Y0+(b.fret-base+0.5)*dy;o+='<rect x="'+(X0+b.from*dx-4)+'" y="'+(by-5)+'" width="'+((b.to-b.from)*dx+8)+'" height="10" rx="5" fill="currentColor" stroke="none"/>'}
+  if(base>1)o+='<text x="77" y="'+(Y0+dy*0.5+4)+'" fill="currentColor" stroke="none" font-size="12">'+base+"fr</text>";
+  if(b){var by=Y0+(b.fret-base+0.5)*dy;o+='<rect x="'+(X0+b.from*dx-4)+'" y="'+(by-3)+'" width="'+((b.to-b.from)*dx+8)+'" height="6" rx="3" fill="currentColor" stroke="none"/>'}
   f.forEach(function(v,i){var x=X0+i*dx;
     if(v<0)o+='<text x="'+x+'" y="'+(Y0-8)+'" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">×</text>';
     else if(v===0)o+='<circle cx="'+x+'" cy="'+(Y0-10)+'" r="3"/>';
