@@ -140,6 +140,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
     <input id="et" placeholder="Song title" aria-label="Song title">
     <input id="ea" placeholder="Artist" aria-label="Artist">
     <input id="ek" placeholder="Key of the chords as written (for example C or Am)" aria-label="Key of the chords as written">
+    <p class="hint" id="kh" hidden></p>
     <div class="row"><label class="lab" for="ecapo">Capo when opened</label><select id="ecapo"></select></div>
     <textarea id="eb" aria-label="Chords and lyrics" spellcheck="false"></textarea>
   </section>
@@ -207,8 +208,8 @@ function render(){
   $("out").innerHTML=song.body.split("\n").map(function(l){
     if(/^\s*\[.+\]\s*$/.test(l))return'<span class="sec">'+esc(l.trim())+"</span>";
     return isChordLine(l)?chordLine(l):esc(l)}).join("\n");
-  var ok=song.key&&CH.test(song.key);$("key").textContent=ok?tr(song.key):"–";
-  $("snd").textContent=capo&&ok?"Sounds in "+trBy(song.key,steps+(song.capo||0)):"";
+  var kk=(song.key&&CH.test(song.key))?song.key:guessKey(song.body),ok=!!kk;$("key").textContent=ok?tr(kk):"–";
+  $("snd").textContent=capo&&ok?"Sounds in "+trBy(kk,steps+(song.capo||0)):"";
   $("out").style.setProperty("--fs",size+"px");document.title=song.title||"Chord Sheet";renderNav();renderChords();
 }
 function fillCapo(s){var h="";for(var i=0;i<7;i++)h+='<option value="'+i+'">'+i+"</option>";s.innerHTML=h}
@@ -231,7 +232,7 @@ function renderPdfs(){var q=$("q").value.trim().toLowerCase(),ul=$("pdfs");ul.in
     b.append(t,m);b.onclick=function(){if(sv)openSong(sv.id);else openPdf(f)};li.append(b);ul.append(li)})}
 async function openPdf(f){try{say("Reading “"+f+"”…");var text=await extractPdf(dir?await(await dir.getFileHandle(f)).getFile():pdfMap[f]);
   if(!text){say("No text found in this PDF. Scanned or image-only PDFs can’t be read.");return}
-  setEditing(true,true);pendingSrc=f;$("en").value="Original";$("et").value=f.replace(/\.pdf$/i,"");$("eb").value=text;say("Check the song, then click Save new song.")}
+  setEditing(true,true);pendingSrc=f;$("en").value="Original";$("et").value=f.replace(/\.pdf$/i,"");$("eb").value=text;autoKey();say("Check the song, then click Save new song.")}
   catch(e){say("Couldn’t read that PDF.")}}
 $("q").oninput=renderList;
 function openSong(id){var s=find(id);if(!s)return;setEditing(false);song=s;cur=id;steps=0;capo=s.capo||0;$("capo").value=capo;setPlay(false);persist();render();renderList();if(!$("setsView").hidden)renderSets();window.scrollTo(0,0)}
@@ -239,8 +240,10 @@ $("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");$("tog"
 function bh(){document.documentElement.style.setProperty("--bh",$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
 /* ---- controls ---- */
-$("up").onclick=function(){steps++;render()};
-$("down").onclick=function(){steps--;render()};
+var link=true;
+function keyMove(d){if(link){var nc=Math.min(6,Math.max(0,capo-d));steps+=d+(nc-capo);capo=nc;$("capo").value=capo}else steps+=d;render()}
+$("up").onclick=function(){keyMove(1)};
+$("down").onclick=function(){keyMove(-1)};
 $("reset").onclick=function(){steps=0;capo=song.capo||0;$("capo").value=capo;render()};
 $("capo").onchange=function(){capo=+this.value;render()};
 $("acc").onchange=function(){pref=this.value;render()};
@@ -256,14 +259,14 @@ function setPlay(on){playing=on;$("play").textContent=on?"Pause":"Start";$("play
 $("play").onclick=function(){setPlay(!playing)};
 document.addEventListener("keydown",function(e){var tg=e.target.tagName;if(tg==="INPUT"&&e.target.type!=="range"||tg==="TEXTAREA"||tg==="SELECT"||tg==="BUTTON")return;
   if(e.code==="Space"){e.preventDefault();setPlay(!playing)}
-  else if(e.key==="ArrowUp"&&e.shiftKey){steps++;render()}
-  else if(e.key==="ArrowDown"&&e.shiftKey){steps--;render()}});
+  else if(e.key==="ArrowUp"&&e.shiftKey){keyMove(1)}
+  else if(e.key==="ArrowDown"&&e.shiftKey){keyMove(-1)}});
 $("theme").onclick=function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme:dark)").matches);r.setAttribute("data-theme",dark?"light":"dark")};
 /* ---- editing ---- */
 function setEditing(on,blank){pendingSrc=null;$("main").classList.toggle("editing",on);$("edit").textContent=on?"Back to song":"Edit song";
   if(!on)return;setPlay(false);editNew=!!blank;var s=blank?{name:"Original",title:"",artist:"",key:"",capo:0,body:""}:song;
   $("saveUpd").hidden=blank;$("del").hidden=blank;$("saveUpd").disabled=!!song.locked;$("del").disabled=!!song.locked;$("imp").hidden=!blank;$("saveNew").textContent=blank?"Save new song":"Save as new version";
-  $("en").value=s.name;$("et").value=s.title;$("ea").value=s.artist;$("ek").value=s.key;$("ecapo").value=s.capo||0;$("eb").value=s.body;window.scrollTo(0,0)}
+  $("en").value=s.name;$("et").value=s.title;$("ea").value=s.artist;$("ek").value=s.key;$("kh").hidden=true;$("ecapo").value=s.capo||0;$("eb").value=s.body;window.scrollTo(0,0)}
 $("edit").onclick=function(){setEditing(!$("main").classList.contains("editing"))};
 $("new").onclick=function(){setEditing(true,true)};
 $("cancel").onclick=function(){setEditing(false)};
@@ -307,7 +310,7 @@ async function extractPdf(f){
 $("pdf").onchange=async function(){var f=this.files[0];this.value="";if(!f)return;
   try{var text=await extractPdf(f);if(!text){say("No text found in this PDF. Scanned or image-only PDFs can’t be read.");return}
     if(!$("main").classList.contains("editing"))setEditing(true,true);pendingSrc=null;
-    $("en").value="Original";$("et").value=f.name.replace(/\.pdf$/i,"");$("eb").value=text}
+    $("en").value="Original";$("et").value=f.name.replace(/\.pdf$/i,"");$("eb").value=text;autoKey()}
   catch(e){say(e&&e.message==="noreader"?"The PDF reader didn’t load. Check your connection and try again.":"This PDF couldn’t be read. It may be protected or damaged.")}
 };
 /* ---- set lists ---- */
@@ -397,6 +400,21 @@ function setCh(on){showCh=on;try{localStorage.setItem("chordsheet-chords",on?"1"
 $("chbtn").onclick=function(){setCh(!showCh)};
 $("chx").onclick=function(){setCh(false)};
 try{var sc=localStorage.getItem("chordsheet-chords");if(sc!==null)showCh=sc==="1";else if(matchMedia("(max-width:1000px)").matches)showCh=false}catch(e){}
+/* ---- key guess ---- */
+function guessKey(text){var cs=[];
+  text.split("\n").forEach(function(l){if(isChordLine(l))l.trim().split(/\s+/).forEach(function(tk){var m=/^([A-G][#b]?)(.*)$/.exec(tk);if(!m)return;var pc=idx(m[1]);if(pc<0)return;cs.push({pc:pc,min:/^m(?!aj)/.test(m[2])})})});
+  if(cs.length<2)return"";
+  var MJ=[[0,0],[2,1],[4,1],[5,0],[7,0],[9,1]],MN=[[0,1],[3,0],[5,1],[7,1],[8,0],[10,0],[7,0]],best=-1e9,bt=0,bm=0,f=cs[0],l=cs[cs.length-1];
+  for(var t=0;t<12;t++){for(var mn=0;mn<2;mn++){var sc=mn?MN:MJ,score=0;
+    cs.forEach(function(c){var rel=(c.pc-t+12)%12,hit=sc.some(function(d){return d[0]===rel&&!!d[1]===c.min}),inS=sc.some(function(d){return d[0]===rel});
+      score+=hit?1:(inS?0:-1);if(rel===0&&c.min===!!mn)score+=0.5});
+    if(f.pc===t&&f.min===!!mn)score+=2;if(l.pc===t&&l.min===!!mn)score+=3;
+    if(score>best){best=score;bt=t;bm=mn}}}
+  var flat=bm?[2,7,0,5,10,3].indexOf(bt)>-1:[5,10,3,8,1].indexOf(bt)>-1;
+  return(flat?FL:SH)[bt]+(bm?"m":"")}
+function autoKey(){var k=guessKey($("eb").value);if(k&&!$("ek").value.trim()){$("ek").value=k;$("kh").hidden=false;$("kh").textContent="Key guessed from the chords. Change it if it’s wrong."}}
+$("eb").onblur=autoKey;
+$("ek").oninput=function(){$("kh").hidden=true};
 /* ---- start ---- */
 load();loadSets();
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
