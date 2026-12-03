@@ -103,6 +103,10 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <span class="spacer"></span>
   <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="theme">Theme</button>
+  <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
+  <button id="sessionOpen" title="Open a previously saved session file">Open Session</button>
+  <input id="sessionFile" type="file" accept=".json,application/json" hidden>
+  <span id="sessionStatus" class="lab" aria-live="polite">Session file not yet saved</span>
   <button id="edit">Edit song</button>
 </div>
 
@@ -155,7 +159,7 @@ var SAMPLE={id:"sample",locked:true,name:"Original",title:"Porch Light",artist:"
 "[Verse 1]\nC              G\nThe kettle’s on, the radio’s low\nAm             F\nThe evening settles in slow\nC              G\nYou left the porch light burning bright\nF         G        C\nIn case I find my way tonight\n\n[Chorus]\n     F          C\nSo leave the light on, leave it on\n     G          Am\nI’m walking home before the dawn\n     F          C\nThrough every mile, through every town\n   G        F      C\nThat little glow will bring me down\n\n[Verse 2]\nC              G\nThe road was long, the maps were wrong\nAm             F\nBut I kept humming this one song\nC              G\nAnd when the windows came in view\nF         G        C\nI knew the light was left for you\n"};
 var SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 var CH=/^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|\+)?(?:(?:sus|add|maj|dim|aug|b|#)?[0-9]+)*(?:\/[A-G][#b]?)?$/;
-var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null;
+var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null,sessionDirty=false;
 var $=function(i){return document.getElementById(i)};
 function say(t){$("status").textContent=t}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -163,7 +167,8 @@ function newId(){return"s"+Date.now().toString(36)+Math.random().toString(36).sl
 function find(id){return lib.filter(function(s){return s.id===id})[0]}
 function fname(s){return((s.title||"Untitled")+" - "+(s.name||"Main")).replace(/[\\\/:*?"<>|]+/g,"").trim()+".chord.json"}
 /* ---- storage ---- */
-function persist(){try{localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){}}
+function markDirty(){sessionDirty=true;var n=$("sessionStatus");if(n)n.textContent="Changes not saved to a session file"}
+function persist(){try{localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){}markDirty()}
 function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur;return}
   var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}catch(e){}
   song=find(cur)||SAMPLE;cur=song.id}
@@ -241,14 +246,14 @@ function bh(){document.documentElement.style.setProperty("--bh",$("bar").offsetH
 window.addEventListener("resize",bh);
 /* ---- controls ---- */
 var link=true;
-function keyMove(d){if(link){var nc=Math.min(6,Math.max(0,capo-d));steps+=d+(nc-capo);capo=nc;$("capo").value=capo}else steps+=d;render()}
+function keyMove(d){if(link){var nc=Math.min(6,Math.max(0,capo-d));steps+=d+(nc-capo);capo=nc;$("capo").value=capo}else steps+=d;render();markDirty()}
 $("up").onclick=function(){keyMove(1)};
 $("down").onclick=function(){keyMove(-1)};
-$("reset").onclick=function(){steps=0;capo=song.capo||0;$("capo").value=capo;render()};
-$("capo").onchange=function(){capo=+this.value;render()};
-$("acc").onchange=function(){pref=this.value;render()};
-$("fp").onclick=function(){size=Math.min(28,size+1);render()};
-$("fm").onclick=function(){size=Math.max(10,size-1);render()};
+$("reset").onclick=function(){steps=0;capo=song.capo||0;$("capo").value=capo;render();markDirty()};
+$("capo").onchange=function(){capo=+this.value;render();markDirty()};
+$("acc").onchange=function(){pref=this.value;render();markDirty()};
+$("fp").onclick=function(){size=Math.min(28,size+1);render();markDirty()};
+$("fm").onclick=function(){size=Math.max(10,size-1);render();markDirty()};
 function tick(t){if(!playing)return;var dt=(t-last)/1000;last=t;
   acc+=dt*(+$("speed").value)*6;var px=Math.floor(acc);
   if(px>=1){acc-=px;var before=window.scrollY;window.scrollBy(0,px);
@@ -261,7 +266,7 @@ document.addEventListener("keydown",function(e){var tg=e.target.tagName;if(tg===
   if(e.code==="Space"){e.preventDefault();setPlay(!playing)}
   else if(e.key==="ArrowUp"&&e.shiftKey){keyMove(1)}
   else if(e.key==="ArrowDown"&&e.shiftKey){keyMove(-1)}});
-$("theme").onclick=function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme:dark)").matches);r.setAttribute("data-theme",dark?"light":"dark")};
+$("theme").onclick=function(){var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme:dark)").matches);r.setAttribute("data-theme",dark?"light":"dark");markDirty()};
 /* ---- editing ---- */
 function setEditing(on,blank){pendingSrc=null;$("main").classList.toggle("editing",on);$("edit").textContent=on?"Back to song":"Edit song";
   if(!on)return;setPlay(false);editNew=!!blank;var s=blank?{name:"Original",title:"",artist:"",key:"",capo:0,body:""}:song;
@@ -315,7 +320,7 @@ $("pdf").onchange=async function(){var f=this.files[0];this.value="";if(!f)retur
 };
 /* ---- set lists ---- */
 var sets=[],curSet=null,drag=null,nameFor=null;
-function persistSets(){try{localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){}}
+function persistSets(){try{localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){}markDirty()}
 function getSet(){return sets.filter(function(x){return x.id===curSet})[0]}
 function loadSets(){try{var s=JSON.parse(localStorage.getItem("chordsheet-sets"));if(s&&s.sets){sets=s.sets;curSet=s.cur}}catch(e){}if(!getSet())curSet=sets[0]?sets[0].id:null}
 function moveIn(st,a,b){var x=st.songs.splice(a,1)[0];st.songs.splice(Math.max(0,Math.min(st.songs.length,b)),0,x);persistSets();renderSets();renderNav()}
@@ -395,7 +400,7 @@ function renderChords(){if(!showCh)return;var seen={},h="";
   used.forEach(function(n){if(seen[n])return;seen[n]=1;var s=shapeFor(n);
     h+='<figure class="cd"><figcaption>'+esc(n)+"</figcaption>"+(s?svg(s)+(s.note?'<span class="ap">'+s.note+"</span>":""):'<span class="ap">No diagram</span>')+"</figure>"});
   $("chg").innerHTML=h||'<p class="status">No chords in this song.</p>'}
-function setCh(on){showCh=on;try{localStorage.setItem("chordsheet-chords",on?"1":"0")}catch(e){}
+function setCh(on){showCh=on;try{localStorage.setItem("chordsheet-chords",on?"1":"0")}catch(e){}markDirty();
   $("chbtn").classList.toggle("on",on);$("chbtn").setAttribute("aria-pressed",on);$("chords").hidden=!on;$("lay").classList.toggle("hasch",on);if(on)renderChords()}
 $("chbtn").onclick=function(){setCh(!showCh)};
 $("chx").onclick=function(){setCh(false)};
@@ -415,10 +420,72 @@ function guessKey(text){var cs=[];
 function autoKey(){var k=guessKey($("eb").value);if(k&&!$("ek").value.trim()){$("ek").value=k;$("kh").hidden=false;$("kh").textContent="Key guessed from the chords. Change it if it’s wrong."}}
 $("eb").onblur=autoKey;
 $("ek").oninput=function(){$("kh").hidden=true};
+/* ---- portable session files ---- */
+function sessionData(){
+  return {format:"chord-sheet-session",version:1,exportedAt:new Date().toISOString(),
+    songs:lib.filter(function(x){return!x.locked}).map(function(x){return JSON.parse(JSON.stringify(x))}),
+    currentSongId:cur,currentSetId:curSet,sets:JSON.parse(JSON.stringify(sets)),
+    preferences:{steps:steps,capo:capo,accidentals:pref,fontSize:size,showChords:showCh,
+      theme:document.documentElement.getAttribute("data-theme")||"",scrollSpeed:+$("speed").value}};
+}
+function sessionFilename(){
+  var d=new Date();return "Chord-Sheet-Session-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+}
+function sessionSaved(){sessionDirty=false;$("sessionStatus").textContent="Session file saved";}
+async function saveSession(){
+  if($("main").classList.contains("editing")){say("Save or cancel the song edit before saving the session.");return}
+  var data=JSON.stringify(sessionData(),null,2),name=sessionFilename();
+  try{
+    if(window.showSaveFilePicker){
+      var h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"Chord Sheet session",accept:{"application/json":[".json"]}}]});
+      var w=await h.createWritable();await w.write(new Blob([data],{type:"application/json"}));await w.close();
+    }else{
+      var blob=new Blob([data],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500);
+    }
+    sessionSaved();say("Your Chord Sheet session file has been created. Keep it somewhere you can find it.");
+  }catch(e){if(e&&e.name==="AbortError")return;say("The session file could not be saved. Please try again.");}
+}
+async function openSession(file){
+  if(!file)return;
+  try{
+    var data=JSON.parse(await file.text());
+    if(!data||data.format!=="chord-sheet-session"||data.version!==1||!Array.isArray(data.songs)||!Array.isArray(data.sets))
+      throw new Error("This doesn’t look like a supported Chord Sheet session file.");
+    if(!window.confirm("Opening this session will replace the songs and set lists currently in this browser. Continue?"))return;
+    lib.splice(0,lib.length,SAMPLE);
+    data.songs.forEach(function(x){if(x&&typeof x.body==="string"&&x.id!=="sample")addSong(x)});
+    sets=data.sets.filter(function(x){return x&&typeof x==="object"&&Array.isArray(x.songs)}).map(function(x){
+      return {id:typeof x.id==="string"&&x.id?x.id:newId(),name:typeof x.name==="string"?x.name:"Untitled set",
+        songs:x.songs.filter(function(id){return!!find(id)})};
+    });
+    curSet=sets.some(function(x){return x.id===data.currentSetId})?data.currentSetId:(sets[0]?sets[0].id:null);
+    cur=find(data.currentSongId)?data.currentSongId:"sample";song=find(cur)||SAMPLE;
+    var p=data.preferences||{};
+    steps=Number.isFinite(p.steps)?p.steps:0;capo=Number.isFinite(p.capo)?Math.max(0,Math.min(6,p.capo)):(song.capo||0);
+    pref=p.accidentals==="b"?"b":"#";size=Number.isFinite(p.fontSize)?Math.max(10,Math.min(28,p.fontSize)):15;
+    if(p.theme==="dark"||p.theme==="light")document.documentElement.setAttribute("data-theme",p.theme);
+    else document.documentElement.removeAttribute("data-theme");
+    $("capo").value=capo;$("acc").value=pref;
+    $("speed").value=Number.isFinite(p.scrollSpeed)?Math.max(1,Math.min(12,p.scrollSpeed)):1;$("spdVal").textContent=$("speed").value;
+    try{localStorage.setItem("chordsheet-chords",p.showChords===false?"0":"1")}catch(e){}
+    setCh(p.showChords!==false);
+    persist();persistSets();render();renderList();renderSets();renderNav();
+    sessionSaved();say("Session restored: "+(lib.length-1)+" saved songs and "+sets.length+" set lists loaded.");
+  }catch(e){say(e&&e.message?e.message:"The session file could not be opened.");}
+}
+$("sessionSave").onclick=saveSession;
+$("sessionOpen").onclick=function(){$("sessionFile").click()};
+$("sessionFile").onchange=function(){var f=this.files[0];this.value="";openSession(f)};
+window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDefault();e.returnValue=""}});
+
 /* ---- start ---- */
 load();loadSets();
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
+/* Startup restoration is not a user edit. */
+sessionDirty=false;$("sessionStatus").textContent="Browser session active · save a file for backup";
+["en","et","ea","ek","eb"].forEach(function(id){$(id).addEventListener("input",markDirty)});
 })();
 </script>
 </body>
