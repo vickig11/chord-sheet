@@ -169,7 +169,7 @@ var SAMPLE={id:"sample",locked:true,name:"Original",title:"Porch Light",artist:"
 "[Verse 1]\nC              G\nThe kettle’s on, the radio’s low\nAm             F\nThe evening settles in slow\nC              G\nYou left the porch light burning bright\nF         G        C\nIn case I find my way tonight\n\n[Chorus]\n     F          C\nSo leave the light on, leave it on\n     G          Am\nI’m walking home before the dawn\n     F          C\nThrough every mile, through every town\n   G        F      C\nThat little glow will bring me down\n\n[Verse 2]\nC              G\nThe road was long, the maps were wrong\nAm             F\nBut I kept humming this one song\nC              G\nAnd when the windows came in view\nF         G        C\nI knew the light was left for you\n"};
 var SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 var CH=/^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|\+)?(?:(?:sus|add|maj|dim|aug|b|#)?[0-9]+)*(?:\/[A-G][#b]?)?$/;
-var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null,sessionDirty=false;
+var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null,sessionDirty=false,storageAvailable=true,storageReadIssue=false;
 var $=function(i){return document.getElementById(i)};
 function say(t){$("status").textContent=t}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -178,9 +178,10 @@ function find(id){return lib.filter(function(s){return s.id===id})[0]}
 function fname(s){return((s.title||"Untitled")+" - "+(s.name||"Main")).replace(/[\\\/:*?"<>|]+/g,"").trim()+".chord.json"}
 /* ---- storage ---- */
 function markDirty(){sessionDirty=true;var n=$("sessionStatus");if(n)n.textContent="Changes not saved to a session file"}
-function persist(){try{localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){}markDirty()}
+function storageWarning(){say("Browser storage isn’t available for this copy of the app. Your changes will remain only in this tab until you use Save Session to create a JSON backup.");}
+function persist(){try{if(!storageAvailable)throw new Error("storage unavailable");localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){storageAvailable=false;storageWarning()}markDirty()}
 function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur}
-  else{var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}}catch(e){}
+  else{var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}}catch(e){storageReadIssue=true}
   song=find(cur)||SAMPLE;cur=song.id}
 function addSong(o){if(!o||typeof o.body!=="string"||o.id==="sample")return false;o.id=o.id||newId();o.name=o.name||"Main";o.capo=+o.capo||0;
   var e=find(o.id);if(e){if((o.updated||0)<(e.updated||0))return false;lib[lib.indexOf(e)]=o}else lib.push(o);return true}
@@ -355,9 +356,9 @@ $("pdf").onchange=async function(){var f=this.files[0];this.value="";if(!f)retur
 };
 /* ---- set lists ---- */
 var sets=[],curSet=null,drag=null,nameFor=null;
-function persistSets(){try{localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){}markDirty()}
+function persistSets(){try{if(!storageAvailable)throw new Error("storage unavailable");localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){storageAvailable=false;storageWarning()}markDirty()}
 function getSet(){return sets.filter(function(x){return x.id===curSet})[0]}
-function loadSets(){try{var s=JSON.parse(localStorage.getItem("chordsheet-sets"));if(s&&s.sets){sets=s.sets;curSet=s.cur}}catch(e){}if(!getSet())curSet=sets[0]?sets[0].id:null}
+function loadSets(){try{var s=JSON.parse(localStorage.getItem("chordsheet-sets"));if(s&&s.sets){sets=s.sets;curSet=s.cur}}catch(e){storageReadIssue=true}if(!getSet())curSet=sets[0]?sets[0].id:null}
 function moveIn(st,a,b){var x=st.songs.splice(a,1)[0];st.songs.splice(Math.max(0,Math.min(st.songs.length,b)),0,x);persistSets();renderSets();renderNav()}
 function renderNav(){var t=$("topSet");t.innerHTML='<option value="">None</option>'+sets.map(function(x){return'<option value="'+x.id+'">'+esc(x.name)+"</option>"}).join("");t.value=curSet||"";
   var st=getSet();$("nav").hidden=!st;if(!st)return;st.songs=st.songs.filter(function(id){return find(id)});
@@ -515,11 +516,13 @@ $("sessionFile").onchange=function(){var f=this.files[0];this.value="";openSessi
 window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDefault();e.returnValue=""}});
 
 /* ---- start ---- */
+try{var storageTestKey="chordsheet-storage-test";localStorage.setItem(storageTestKey,"1");localStorage.removeItem(storageTestKey)}catch(storageTestError){storageAvailable=false}
 load();loadSets();showView("songs");
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
 /* Startup restoration is not a user edit. */
 sessionDirty=false;$("sessionStatus").textContent="";
+if(!storageAvailable)storageWarning();else if(storageReadIssue)say("Some browser-saved data couldn’t be read. Use Open Session to restore a JSON session backup if you have one.");
 ["en","et","ea","ek","eb"].forEach(function(id){$(id).addEventListener("input",markDirty)});
 })();
 </script>
