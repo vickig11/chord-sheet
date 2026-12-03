@@ -179,8 +179,8 @@ function fname(s){return((s.title||"Untitled")+" - "+(s.name||"Main")).replace(/
 /* ---- storage ---- */
 function markDirty(){sessionDirty=true;var n=$("sessionStatus");if(n)n.textContent="Changes not saved to a session file"}
 function persist(){try{localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){}markDirty()}
-function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur;return}
-  var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}catch(e){}
+function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur}
+  else{var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}}catch(e){}
   song=find(cur)||SAMPLE;cur=song.id}
 function addSong(o){if(!o||typeof o.body!=="string"||o.id==="sample")return false;o.id=o.id||newId();o.name=o.name||"Main";o.capo=+o.capo||0;
   var e=find(o.id);if(e){if((o.updated||0)<(e.updated||0))return false;lib[lib.indexOf(e)]=o}else lib.push(o);return true}
