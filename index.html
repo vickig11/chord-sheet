@@ -106,13 +106,13 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   </div>
   <div class="grp"><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
-  <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF" style="width:36px;min-width:36px;padding:6px"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;display:block"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9 15h6M9 18h6"/></svg></button>
   <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="theme">Theme</button>
   <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
   <button id="sessionOpen" title="Open a previously saved session file">Open Session</button>
   <input id="sessionFile" type="file" accept=".json,application/json" hidden>
   <span id="sessionStatus" class="lab" aria-live="polite">Session file not yet saved</span>
+  <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF" style="width:36px;min-width:36px;padding:6px"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;display:block"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9 15h6M9 18h6"/></svg></button>
   <button id="edit">Edit song</button>
 </div>
 <button id="barToggle" type="button" aria-expanded="true" aria-controls="bar" aria-label="Hide controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg></button>
@@ -263,7 +263,7 @@ $("pdfDownload").onclick=function(){
   var w=window.open("","_blank");
   if(!w){say("Your browser blocked the PDF window. Allow pop-ups for this site and try again.");return}
   var title=$("t").textContent||"Untitled",artist=$("a").textContent||"",capoValue=Number($("capo").value)||0;
-  var displayTitle=title+(capoValue>0?" (Capo "+capoValue+")":"");
+  var displayTitle=title+(capoValue>0&&!/\bcapo\b/i.test(title)?" (Capo "+capoValue+")":"");
   var body=$("out").innerHTML;
   var safeTitle=esc(displayTitle),safeArtist=esc(artist);
   var fileBase=(title+" - "+artist).replace(/[\\\\\\/:*?"<>|]+/g,"").trim();
