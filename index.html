@@ -433,6 +433,7 @@ function sessionFilename(){
 }
 function sessionSaved(){sessionDirty=false;$("sessionStatus").textContent="Session file saved";}
 async function saveSession(){
+  if($("main").classList.contains("editing")){say("Save or cancel the song edit before saving the session.");return}
   var data=JSON.stringify(sessionData(),null,2),name=sessionFilename();
   try{
     if(window.showSaveFilePicker){
@@ -482,6 +483,9 @@ window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDef
 load();loadSets();
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
+/* Startup restoration is not a user edit. */
+sessionDirty=false;$("sessionStatus").textContent="Browser session active · save a file for backup";
+["en","et","ea","ek","eb"].forEach(function(id){$(id).addEventListener("input",markDirty)});
 })();
 </script>
 </body>
