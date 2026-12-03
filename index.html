@@ -15,6 +15,9 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:10}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:10px 16px}
+body.bar-hidden .bar{display:none}
+#barToggle{position:fixed;left:16px;bottom:16px;z-index:20;box-shadow:0 3px 14px rgba(0,0,0,.22);border-radius:999px;padding:9px 14px;background:var(--paper);color:var(--ink)}
+#barToggle[aria-expanded="false"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .grp{display:flex;align-items:center;gap:6px}
 .lab{color:var(--mute);font-size:13px}
 button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer;min-height:34px}
@@ -109,6 +112,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <span id="sessionStatus" class="lab" aria-live="polite">Session file not yet saved</span>
   <button id="edit">Edit song</button>
 </div>
+<button id="barToggle" type="button" aria-expanded="true" aria-controls="bar" aria-label="Hide top controls">Hide controls</button>
 
 <div class="layout" id="lay">
 <aside id="side" aria-label="Song list">
@@ -242,7 +246,8 @@ async function openPdf(f){try{say("Reading “"+f+"”…");var text=await extra
 $("q").oninput=renderList;
 function openSong(id){var s=find(id);if(!s)return;setEditing(false);song=s;cur=id;steps=0;capo=s.capo||0;$("capo").value=capo;setPlay(false);persist();render();renderList();if(!$("setsView").hidden)renderSets();window.scrollTo(0,0)}
 $("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");$("tog").setAttribute("aria-expanded",!c)};
-function bh(){document.documentElement.style.setProperty("--bh",$("bar").offsetHeight+"px")}
+$("barToggle").onclick=function(){var hidden=document.body.classList.toggle("bar-hidden"),b=$("barToggle");b.setAttribute("aria-expanded",!hidden);b.setAttribute("aria-label",hidden?"Show top controls":"Hide top controls");b.textContent=hidden?"Show controls":"Hide controls";bh()};
+function bh(){document.documentElement.style.setProperty("--bh",document.body.classList.contains("bar-hidden")?"0px":$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
 /* ---- controls ---- */
 var link=true;
