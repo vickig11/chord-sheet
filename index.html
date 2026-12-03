@@ -105,7 +105,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <div class="grp"><span class="lab">Text</span>
     <button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button>
   </div>
-  <div class="grp"><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
+  <div class="grp" id="topSetGroup" hidden><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
   <button id="theme">Theme</button>
   <span class="toolbar-break" aria-hidden="true"></span>
@@ -389,7 +389,7 @@ $("setSave").onclick=function(){var st=getSet(),n=$("setName").value.trim();if(!
 $("setDel").onclick=function(){var st=getSet(),b=this;if(!st)return;
   if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Click again to delete";setTimeout(function(){delete b.dataset.arm;b.textContent="Delete set"},4000);return}
   delete b.dataset.arm;b.textContent="Delete set";sets.splice(sets.indexOf(st),1);curSet=sets[0]?sets[0].id:null;persistSets();renderSets();renderNav()};
-function showView(v){$("songsView").hidden=v!=="songs";$("setsView").hidden=v!=="sets";$("tabSongs").classList.toggle("on",v==="songs");$("tabSets").classList.toggle("on",v==="sets");if(v==="sets")renderSets()}
+function showView(v){$("songsView").hidden=v!=="songs";$("setsView").hidden=v!=="sets";$("tabSongs").classList.toggle("on",v==="songs");$("tabSets").classList.toggle("on",v==="sets");$("topSetGroup").hidden=v!=="sets";if(v==="sets")renderSets()}
 $("tabSongs").onclick=function(){showView("songs")};
 $("tabSets").onclick=function(){showView("sets")};
 function spd(n){var s=$("speed");s.value=Math.min(12,Math.max(1,+s.value+n));$("spdVal").textContent=s.value}
@@ -515,7 +515,7 @@ $("sessionFile").onchange=function(){var f=this.files[0];this.value="";openSessi
 window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDefault();e.returnValue=""}});
 
 /* ---- start ---- */
-load();loadSets();
+load();loadSets();showView("songs");
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
 /* Startup restoration is not a user edit. */
