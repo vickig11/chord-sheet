@@ -106,6 +106,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   </div>
   <div class="grp"><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
+  <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;vertical-align:middle;margin-right:5px"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M9 15h6M9 18h6"/></svg>Download PDF</button>
   <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="theme">Theme</button>
   <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
@@ -251,6 +252,27 @@ $("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");$("tog"
 $("barToggle").onclick=function(){var hidden=document.body.classList.toggle("bar-hidden"),b=$("barToggle");b.setAttribute("aria-expanded",!hidden);b.setAttribute("aria-label",hidden?"Show controls":"Hide controls");b.innerHTML=hidden?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6 6 6-6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>';bh()};
 function bh(){document.documentElement.style.setProperty("--bh",document.body.classList.contains("bar-hidden")?"0px":$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
+/* ---- song PDF export ---- */
+$("pdfDownload").onclick=function(){
+  if($("main").classList.contains("editing")){say("Save or cancel the song edit before creating a PDF.");return}
+  var includeChords=window.confirm("Would you like to include the chord diagrams in the PDF?\n\nChoose OK for diagrams, or Cancel for lyrics and chords only.");
+  var previous=showCh;
+  showCh=true;renderChords();
+  var diagrams=includeChords?$("chg").innerHTML:"";
+  showCh=previous;
+  var w=window.open("","_blank");
+  if(!w){say("Your browser blocked the PDF window. Allow pop-ups for this site and try again.");return}
+  var title=$("t").textContent||"Untitled",artist=$("a").textContent||"";
+  var body=$("out").innerHTML;
+  var safeTitle=esc(title),safeArtist=esc(artist);
+  var diagramSection=includeChords?'<section class="diagrams"><h2>Chord diagrams</h2><div class="chg">'+diagrams+'</div></section>':"";
+  var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+safeTitle+' - Chord Sheet</title>'+
+    '<style>@page{size:auto;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:0}h1{font-size:23px;margin:0 0 4px}.artist{color:#586575;margin:0 0 20px;font-size:12px}pre{font-family:"Courier New",monospace;font-size:11pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.c{color:#086b73;font-weight:bold}.sec{display:block;margin-top:1em;font-weight:bold;color:#526170}.diagrams{margin-top:26px;page-break-inside:avoid}.diagrams h2{font-size:15px;margin:0 0 10px}.chg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.cd{margin:0;text-align:center;break-inside:avoid}.cd figcaption{font-weight:bold;font-size:12px;color:#086b73}.cd svg{width:100%;height:auto;max-width:102px;color:#17212b}.ap{display:block;font-size:10px;color:#586575}@media print{.cd{break-inside:avoid}}@media(max-width:650px){.chg{grid-template-columns:repeat(3,minmax(0,1fr))}}</style></head><body><h1>'+safeTitle+'</h1>'+(safeArtist?'<p class="artist">'+safeArtist+'</p>':"")+'<pre>'+body+'</pre>'+diagramSection+'</body></html>';
+  w.document.open();w.document.write(html);w.document.close();
+  w.onload=function(){w.focus();w.print()};
+  w.onafterprint=function(){w.close()};
+  say("The print window is ready. Choose “Save as PDF” in your browser’s print options to download the song.");
+};
 /* ---- controls ---- */
 var link=true;
 function keyMove(d){if(link){var nc=Math.min(6,Math.max(0,capo-d));steps+=d+(nc-capo);capo=nc;$("capo").value=capo}else steps+=d;render();markDirty()}
