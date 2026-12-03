@@ -246,7 +246,8 @@ async function openPdf(f){try{say("Reading “"+f+"”…");var text=await extra
 $("q").oninput=renderList;
 function openSong(id){var s=find(id);if(!s)return;setEditing(false);song=s;cur=id;steps=0;capo=s.capo||0;$("capo").value=capo;setPlay(false);persist();render();renderList();if(!$("setsView").hidden)renderSets();window.scrollTo(0,0)}
 $("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");$("tog").setAttribute("aria-expanded",!c)};
-function bh(){document.documentElement.style.setProperty("--bh",$("bar").offsetHeight+"px")}
+$("barToggle").onclick=function(){var hidden=document.body.classList.toggle("bar-hidden"),b=$("barToggle");b.setAttribute("aria-expanded",!hidden);b.setAttribute("aria-label",hidden?"Show top controls":"Hide top controls");b.textContent=hidden?"Show controls":"Hide controls";bh()};
+function bh(){document.documentElement.style.setProperty("--bh",document.body.classList.contains("bar-hidden")?"0px":$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
 /* ---- controls ---- */
 var link=true;
