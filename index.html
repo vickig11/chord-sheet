@@ -105,9 +105,9 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <div class="grp"><span class="lab">Text</span>
     <button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button>
   </div>
-  <div class="grp" id="topSetGroup" hidden><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
-  <button id="theme">Theme</button>
+  <span class="toolbar-break" aria-hidden="true"></span>
+  <div class="grp" id="topSetGroup" hidden><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="toolbar-break" aria-hidden="true"></span>
   <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
   <button id="sessionOpen" title="Open a previously saved session file">Open Session</button>
@@ -116,6 +116,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <button id="edit">Edit song</button>
   <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF" style="width:36px;min-width:36px;padding:6px"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;display:block"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9 15h6M9 18h6"/></svg></button>
+  <button id="theme">Theme</button>
 </div>
 <button id="barToggle" type="button" aria-expanded="true" aria-controls="bar" aria-label="Hide controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg></button>
 
@@ -519,7 +520,7 @@ load();loadSets();showView("songs");
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
 /* Startup restoration is not a user edit. */
-sessionDirty=false;$("sessionStatus").textContent="Browser session active · save a file for backup";
+sessionDirty=false;$("sessionStatus").textContent="";
 ["en","et","ea","ek","eb"].forEach(function(id){$(id).addEventListener("input",markDirty)});
 })();
 </script>
