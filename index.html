@@ -253,74 +253,26 @@ $("barToggle").onclick=function(){var hidden=document.body.classList.toggle("bar
 function bh(){document.documentElement.style.setProperty("--bh",document.body.classList.contains("bar-hidden")?"0px":$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
 /* ---- song PDF export ---- */
-function loadPdfLibrary(){
-  return new Promise(function(resolve,reject){
-    if(window.jspdf&&window.jspdf.jsPDF){resolve(window.jspdf.jsPDF);return}
-    var script=document.createElement("script");
-    script.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";
-    script.onload=function(){if(window.jspdf&&window.jspdf.jsPDF)resolve(window.jspdf.jsPDF);else reject(new Error("PDF library unavailable"))};
-    script.onerror=function(){reject(new Error("Could not load the PDF generator. Check your internet connection and try again."))};
-    document.head.appendChild(script);
-  });
-}
-function svgToPng(svgMarkup){
-  return new Promise(function(resolve,reject){
-    var blob=new Blob([svgMarkup],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(blob),img=new Image();
-    img.onload=function(){
-      var canvas=document.createElement("canvas");canvas.width=408;canvas.height=400;
-      var ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,408,400);
-      ctx.drawImage(img,0,0,408,400);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/png"));
-    };
-    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("A chord diagram could not be prepared for the PDF."))};
-    img.src=url;
-  });
-}
-$("pdfDownload").onclick=async function(){
+$("pdfDownload").onclick=function(){
   if($("main").classList.contains("editing")){say("Save or cancel the song edit before creating a PDF.");return}
   var includeChords=window.confirm("Would you like to include the chord diagrams in the PDF?\n\nChoose OK for diagrams, or Cancel for lyrics and chords only.");
-  var btn=$("pdfDownload");btn.disabled=true;say("Preparing your PDF…");
-  try{
-    var jsPDF=await loadPdfLibrary(),doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-    var title=$("t").textContent||"Untitled",artist=$("a").textContent||"",capoValue=Number($("capo").value)||0;
-    var displayTitle=title+" (Capo "+capoValue+")";
-    var lines=song.body.split("\n"),left=16,right=194,y=20,pageH=297;
-    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text(displayTitle,16,y);y+=8;
-    if(artist){doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(90,100,115);doc.text(artist,16,y);y+=9}
-    doc.setFont("courier","normal");doc.setFontSize(9.5);doc.setTextColor(25,32,42);
-    var lineH=5.1;
-    lines.forEach(function(line){
-      if(y>pageH-16){doc.addPage();y=18}
-      if(/^\s*\[.+\]\s*$/.test(line)){y+=2;doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(75,95,110)}
-      else{doc.setFont("courier","normal");doc.setFontSize(9.5);doc.setTextColor(25,32,42)}
-      var wrapped=doc.splitTextToSize(line||" ",right-left);
-      wrapped.forEach(function(part){if(y>pageH-16){doc.addPage();y=18}doc.text(part,left,y);y+=lineH});
-    });
-    if(includeChords){
-      var seen={},names=[];
-      used.forEach(function(n){if(!seen[n]){seen[n]=1;names.push(n)}});
-      var diagrams=[];
-      for(var i=0;i<names.length;i++){
-        var shape=shapeFor(names[i]);
-        if(shape)diagrams.push({name:names[i],png:await svgToPng(svg(shape))});
-      }
-      if(diagrams.length){
-        if(y>pageH-45){doc.addPage();y=18}else y+=7;
-        doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(25,32,42);doc.text("Chord diagrams",16,y);y+=8;
-        var cellW=43,cellH=47,cols=4;
-        diagrams.forEach(function(d,i){
-          var col=i%cols,row=Math.floor(i/cols),x=16+col*45,top=y+row*cellH;
-          if(top+cellH>pageH-12){doc.addPage();y=18;top=y;row=0}
-          doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(10,109,117);doc.text(d.name,x+cellW/2,top,{align:"center"});
-          doc.addImage(d.png,"PNG",x+5,top+2,33,32);
-        });
-        y+=Math.ceil(diagrams.length/cols)*cellH;
-      }
-    }
-    var filename=(title+" (Capo "+capoValue+")").replace(/[\\/:*?"<>|]+/g,"").trim()||"Chord Sheet";
-    doc.save(filename+".pdf");
-    say("Your PDF download has started. Check your browser's downloads.");
-  }catch(err){say(err&&err.message?err.message:"Unable to create the PDF. Please try again.")}
-  finally{btn.disabled=false}
+  var previous=showCh;
+  showCh=true;renderChords();
+  var diagrams=includeChords?$("chg").innerHTML:"";
+  showCh=previous;
+  var w=window.open("","_blank");
+  if(!w){say("Your browser blocked the PDF window. Allow pop-ups for this site and try again.");return}
+  var title=$("t").textContent||"Untitled",artist=$("a").textContent||"",capoValue=Number($("capo").value)||0;
+  var displayTitle=title+" (Capo "+capoValue+")";
+  var body=$("out").innerHTML;
+  var safeTitle=esc(displayTitle),safeArtist=esc(artist);
+  var diagramSection=includeChords?'<section class="diagrams"><h2>Chord diagrams</h2><div class="chg">'+diagrams+'</div></section>':"";
+  var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+safeTitle+' - Chord Sheet</title>'+
+    '<style>@page{size:auto;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:0}h1{font-size:23px;margin:0 0 4px}.artist{color:#586575;margin:0 0 20px;font-size:12px}pre{font-family:"Courier New",monospace;font-size:11pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.c{color:#086b73;font-weight:bold}.sec{display:block;margin-top:1em;font-weight:bold;color:#526170}.diagrams{margin-top:26px;page-break-inside:avoid}.diagrams h2{font-size:15px;margin:0 0 10px}.chg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.cd{margin:0;text-align:center;break-inside:avoid}.cd figcaption{font-weight:bold;font-size:12px;color:#086b73}.cd svg{width:100%;height:auto;max-width:102px;color:#17212b}.ap{display:block;font-size:10px;color:#586575}@media print{.cd{break-inside:avoid}}@media(max-width:650px){.chg{grid-template-columns:repeat(3,minmax(0,1fr))}}</style></head><body><h1>'+safeTitle+'</h1>'+(safeArtist?'<p class="artist">'+safeArtist+'</p>':"")+'<pre>'+body+'</pre>'+diagramSection+'</body></html>';
+  w.document.open();w.document.write(html);w.document.close();
+  w.onload=function(){w.focus();w.print()};
+  w.onafterprint=function(){w.close()};
+  say("The print window is ready. Choose “Save as PDF” in your browser’s print options to download the song.");
 };
 /* ---- controls ---- */
 var link=true;
