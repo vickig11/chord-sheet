@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chord Sheet</title>
+<meta name="theme-color" content="#0a6d75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chord Sheet">
+<meta name="apple-touch-icon" href="./icon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e9edf1;--paper:#fff;--ink:#1b2330;--mute:#5d6877;--chord:#0a6d75;--line:#d3dae2;--btn:#f3f6f9;--accent:#0a6d75;--accent-ink:#fff;--bh:56px;color-scheme:light;
@@ -144,6 +149,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   </div>
   <p class="status" id="status" role="status">Connect your song folder to list your PDFs here. They’re only read, never changed.</p>
   <button id="downloadApp" type="button" style="width:100%;margin-top:10px">Download this App</button>
+  <button id="installApp" type="button" style="width:100%;margin-top:6px">Install Chord Sheet</button>
 </aside>
 
 <main id="main">
@@ -527,6 +533,36 @@ async function downloadApp(){
   }
 }
 $("downloadApp").onclick=downloadApp;
+
+// ---- PWA installation and offline app shell ----
+var deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();deferredInstallPrompt=e;
+});
+window.addEventListener("appinstalled",function(){
+  deferredInstallPrompt=null;say("Chord Sheet has been installed on this device.");
+});
+$("installApp").onclick=async function(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    try{var choice=await deferredInstallPrompt.userChoice;say(choice&&choice.outcome==="accepted"?"Thanks for installing Chord Sheet.":"Installation was not completed.");}
+    catch(e){say("Use your browser menu to install Chord Sheet.");}
+    deferredInstallPrompt=null;return;
+  }
+  var ua=navigator.userAgent||"",isAppleMobile=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(isAppleMobile){
+    say("To install: open this page in Safari, tap Share, choose Add to Home Screen, then tap Add.");
+  }else{
+    say("To install: open your browser menu and choose Install Chord Sheet, Add to Home Screen, or Install this site as an app (wording varies by browser).");
+  }
+};
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){
+      say("Offline installation support could not be enabled. Chord Sheet can still be used online.");
+    });
+  });
+}
 $("sessionSave").onclick=saveSession;
 $("sessionOpen").onclick=function(){$("sessionFile").click()};
 $("sessionFile").onchange=function(){var f=this.files[0];this.value="";openSession(f)};
