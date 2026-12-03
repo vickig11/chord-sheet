@@ -105,9 +105,9 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <div class="grp"><span class="lab">Text</span>
     <button id="fm" aria-label="Smaller text">A−</button><button id="fp" aria-label="Larger text">A+</button>
   </div>
-  <div class="grp"><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
-  <button id="theme">Theme</button>
+  <span class="toolbar-break" aria-hidden="true"></span>
+  <div class="grp" id="topSetGroup" hidden><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="toolbar-break" aria-hidden="true"></span>
   <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
   <button id="sessionOpen" title="Open a previously saved session file">Open Session</button>
@@ -116,6 +116,7 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   <button id="edit">Edit song</button>
   <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF" style="width:36px;min-width:36px;padding:6px"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;display:block"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9 15h6M9 18h6"/></svg></button>
+  <button id="theme">Theme</button>
 </div>
 <button id="barToggle" type="button" aria-expanded="true" aria-controls="bar" aria-label="Hide controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg></button>
 
@@ -168,7 +169,7 @@ var SAMPLE={id:"sample",locked:true,name:"Original",title:"Porch Light",artist:"
 "[Verse 1]\nC              G\nThe kettle’s on, the radio’s low\nAm             F\nThe evening settles in slow\nC              G\nYou left the porch light burning bright\nF         G        C\nIn case I find my way tonight\n\n[Chorus]\n     F          C\nSo leave the light on, leave it on\n     G          Am\nI’m walking home before the dawn\n     F          C\nThrough every mile, through every town\n   G        F      C\nThat little glow will bring me down\n\n[Verse 2]\nC              G\nThe road was long, the maps were wrong\nAm             F\nBut I kept humming this one song\nC              G\nAnd when the windows came in view\nF         G        C\nI knew the light was left for you\n"};
 var SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 var CH=/^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|\+)?(?:(?:sus|add|maj|dim|aug|b|#)?[0-9]+)*(?:\/[A-G][#b]?)?$/;
-var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null,sessionDirty=false;
+var lib=[SAMPLE],cur="sample",song=SAMPLE,steps=0,capo=0,pref="#",size=15,playing=false,acc=0,last=0,dir=null,editNew=false,pendingSrc=null,pendingDel=null,sessionDirty=false,storageAvailable=true,storageReadIssue=false;
 var $=function(i){return document.getElementById(i)};
 function say(t){$("status").textContent=t}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -177,9 +178,10 @@ function find(id){return lib.filter(function(s){return s.id===id})[0]}
 function fname(s){return((s.title||"Untitled")+" - "+(s.name||"Main")).replace(/[\\\/:*?"<>|]+/g,"").trim()+".chord.json"}
 /* ---- storage ---- */
 function markDirty(){sessionDirty=true;var n=$("sessionStatus");if(n)n.textContent="Changes not saved to a session file"}
-function persist(){try{localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){}markDirty()}
-function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur;return}
-  var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}catch(e){}
+function storageWarning(){say("Browser storage isn’t available for this copy of the app. Your changes will remain only in this tab until you use Save Session to create a JSON backup.");}
+function persist(){try{if(!storageAvailable)throw new Error("storage unavailable");localStorage.setItem("chordsheet-lib2",JSON.stringify({list:lib.filter(function(s){return!s.locked}),cur:cur}))}catch(e){storageAvailable=false;storageWarning()}markDirty()}
+function load(){try{var s=JSON.parse(localStorage.getItem("chordsheet-lib2"));if(s&&s.list){s.list.forEach(function(x){lib.push(x)});if(find(s.cur))cur=s.cur}
+  else{var o=JSON.parse(localStorage.getItem("chordsheet-versions"));if(o&&o.list){o.list.forEach(function(x,i){if(i===0&&x.name==="Original")return;x.id=newId();x.capo=0;lib.push(x)});var c=o.list[o.cur||0];if(c&&c.id)cur=c.id}}}catch(e){storageReadIssue=true}
   song=find(cur)||SAMPLE;cur=song.id}
 function addSong(o){if(!o||typeof o.body!=="string"||o.id==="sample")return false;o.id=o.id||newId();o.name=o.name||"Main";o.capo=+o.capo||0;
   var e=find(o.id);if(e){if((o.updated||0)<(e.updated||0))return false;lib[lib.indexOf(e)]=o}else lib.push(o);return true}
@@ -257,10 +259,9 @@ window.addEventListener("resize",bh);
 /* ---- song PDF export ---- */
 $("pdfDownload").onclick=function(){
   if($("main").classList.contains("editing")){say("Save or cancel the song edit before creating a PDF.");return}
-  var includeChords=window.confirm("Would you like to include the chord diagrams in the PDF?\n\nChoose OK for diagrams, or Cancel for lyrics and chords only.");
   var previous=showCh;
   showCh=true;renderChords();
-  var diagrams=includeChords?$("chg").innerHTML:"";
+  var diagrams=$("chg").innerHTML;
   showCh=previous;
   var w=window.open("","_blank");
   if(!w){say("Your browser blocked the PDF window. Allow pop-ups for this site and try again.");return}
@@ -271,7 +272,7 @@ $("pdfDownload").onclick=function(){
   var fileBase=(title+" - "+artist).replace(/[\\\\\\/:*?"<>|]+/g,"").trim();
   if(!artist)fileBase=title.replace(/[\\\\\\/:*?"<>|]+/g,"").trim();
   var safeFileBase=esc(fileBase||"Chord Sheet");
-  var diagramSection=includeChords?'<section class="diagrams"><h2>Chord diagrams</h2><div class="chg">'+diagrams+'</div></section>':"";
+  var diagramSection='<section class="diagrams"><h2>Chord diagrams</h2><div class="chg">'+diagrams+'</div></section>';
   var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+safeFileBase+'</title>'+
     '<style>@page{size:auto;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:24px auto;max-width:900px;padding:0 32px}h1{font-size:23px;margin:0 0 4px}.artist{color:#586575;margin:0 0 20px;font-size:12px}pre{font-family:"Courier New",monospace;font-size:11pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#000;-webkit-text-stroke:0.35px #000;text-shadow:0 0 0.5px #000}.c{color:#39878c;font-weight:bold;-webkit-text-stroke:0;text-shadow:none}.sec{display:block;margin-top:1em;font-weight:bold;color:#526170}.diagrams{margin-top:26px;page-break-inside:avoid}.diagrams h2{font-size:15px;margin:0 0 10px}.chg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.cd{margin:0;text-align:center;break-inside:avoid}.cd figcaption{font-weight:bold;font-size:12px;color:#086b73}.cd svg{width:100%;height:auto;max-width:102px;color:#17212b}.ap{display:block;font-size:10px;color:#586575}@media print{body{max-width:none;margin:0;padding:0 8mm}.cd{break-inside:avoid}}@media(max-width:650px){.chg{grid-template-columns:repeat(3,minmax(0,1fr))}}</style></head><body><h1>'+safeTitle+'</h1>'+(safeArtist?'<p class="artist">'+safeArtist+'</p>':"")+'<pre>'+body+'</pre>'+diagramSection+'</body></html>';
   w.document.open();w.document.write(html);w.document.close();
@@ -355,9 +356,9 @@ $("pdf").onchange=async function(){var f=this.files[0];this.value="";if(!f)retur
 };
 /* ---- set lists ---- */
 var sets=[],curSet=null,drag=null,nameFor=null;
-function persistSets(){try{localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){}markDirty()}
+function persistSets(){try{if(!storageAvailable)throw new Error("storage unavailable");localStorage.setItem("chordsheet-sets",JSON.stringify({sets:sets,cur:curSet}))}catch(e){storageAvailable=false;storageWarning()}markDirty()}
 function getSet(){return sets.filter(function(x){return x.id===curSet})[0]}
-function loadSets(){try{var s=JSON.parse(localStorage.getItem("chordsheet-sets"));if(s&&s.sets){sets=s.sets;curSet=s.cur}}catch(e){}if(!getSet())curSet=sets[0]?sets[0].id:null}
+function loadSets(){try{var s=JSON.parse(localStorage.getItem("chordsheet-sets"));if(s&&s.sets){sets=s.sets;curSet=s.cur}}catch(e){storageReadIssue=true}if(!getSet())curSet=sets[0]?sets[0].id:null}
 function moveIn(st,a,b){var x=st.songs.splice(a,1)[0];st.songs.splice(Math.max(0,Math.min(st.songs.length,b)),0,x);persistSets();renderSets();renderNav()}
 function renderNav(){var t=$("topSet");t.innerHTML='<option value="">None</option>'+sets.map(function(x){return'<option value="'+x.id+'">'+esc(x.name)+"</option>"}).join("");t.value=curSet||"";
   var st=getSet();$("nav").hidden=!st;if(!st)return;st.songs=st.songs.filter(function(id){return find(id)});
@@ -389,7 +390,7 @@ $("setSave").onclick=function(){var st=getSet(),n=$("setName").value.trim();if(!
 $("setDel").onclick=function(){var st=getSet(),b=this;if(!st)return;
   if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Click again to delete";setTimeout(function(){delete b.dataset.arm;b.textContent="Delete set"},4000);return}
   delete b.dataset.arm;b.textContent="Delete set";sets.splice(sets.indexOf(st),1);curSet=sets[0]?sets[0].id:null;persistSets();renderSets();renderNav()};
-function showView(v){$("songsView").hidden=v!=="songs";$("setsView").hidden=v!=="sets";$("tabSongs").classList.toggle("on",v==="songs");$("tabSets").classList.toggle("on",v==="sets");if(v==="sets")renderSets()}
+function showView(v){$("songsView").hidden=v!=="songs";$("setsView").hidden=v!=="sets";$("tabSongs").classList.toggle("on",v==="songs");$("tabSets").classList.toggle("on",v==="sets");$("topSetGroup").hidden=v!=="sets";if(v==="sets")renderSets()}
 $("tabSongs").onclick=function(){showView("songs")};
 $("tabSets").onclick=function(){showView("sets")};
 function spd(n){var s=$("speed");s.value=Math.min(12,Math.max(1,+s.value+n));$("spdVal").textContent=s.value}
@@ -515,11 +516,13 @@ $("sessionFile").onchange=function(){var f=this.files[0];this.value="";openSessi
 window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDefault();e.returnValue=""}});
 
 /* ---- start ---- */
-load();loadSets();
+try{var storageTestKey="chordsheet-storage-test";localStorage.setItem(storageTestKey,"1");localStorage.removeItem(storageTestKey)}catch(storageTestError){storageAvailable=false}
+load();loadSets();showView("songs");
 if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
 /* Startup restoration is not a user edit. */
-sessionDirty=false;$("sessionStatus").textContent="Browser session active · save a file for backup";
+sessionDirty=false;$("sessionStatus").textContent="";
+if(!storageAvailable)storageWarning();else if(storageReadIssue)say("Some browser-saved data couldn’t be read. Use Open Session to restore a JSON session backup if you have one.");
 ["en","et","ea","ek","eb"].forEach(function(id){$(id).addEventListener("input",markDirty)});
 })();
 </script>
