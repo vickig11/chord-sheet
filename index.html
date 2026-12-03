@@ -31,6 +31,7 @@ button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--ac
 input[type=range]{width:50px;accent-color:var(--accent)}
 [hidden]{display:none!important}
 .spacer{flex:1}
+.toolbar-break{flex:0 0 100%;height:0}
 .layout{display:flex;align-items:flex-start;gap:16px;padding:16px 12px}
 aside{width:290px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bh) + 12px);max-height:calc(100vh - var(--bh) - 40px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px}
 .layout.collapsed aside{display:none}
@@ -106,13 +107,14 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   </div>
   <div class="grp"><span class="lab">Set list</span><select id="topSet" aria-label="Choose a set list"></select><span class="grp" id="nav" hidden><button id="prev" aria-label="Previous song in set list">◀</button><button id="next" aria-label="Next song in set list">▶</button><span class="lab" id="navlab"></span></span></div>
   <span class="spacer"></span>
-  <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="theme">Theme</button>
+  <span class="toolbar-break" aria-hidden="true"></span>
   <button id="sessionSave" title="Save songs and set lists to a session file">Save Session</button>
   <button id="sessionOpen" title="Open a previously saved session file">Open Session</button>
   <input id="sessionFile" type="file" accept=".json,application/json" hidden>
   <span id="sessionStatus" class="lab" aria-live="polite">Session file not yet saved</span>
   <button id="edit">Edit song</button>
+  <button id="chbtn" aria-pressed="true">Chord diagrams</button>
   <button id="pdfDownload" type="button" aria-label="Download PDF" title="Download PDF" style="width:36px;min-width:36px;padding:6px"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;display:block"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9 15h6M9 18h6"/></svg></button>
 </div>
 <button id="barToggle" type="button" aria-expanded="true" aria-controls="bar" aria-label="Hide controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg></button>
@@ -271,7 +273,7 @@ $("pdfDownload").onclick=function(){
   var safeFileBase=esc(fileBase||"Chord Sheet");
   var diagramSection=includeChords?'<section class="diagrams"><h2>Chord diagrams</h2><div class="chg">'+diagrams+'</div></section>':"";
   var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'+safeFileBase+'</title>'+
-    '<style>@page{size:auto;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:24px auto;max-width:900px;padding:0 32px}h1{font-size:23px;margin:0 0 4px}.artist{color:#586575;margin:0 0 20px;font-size:12px}pre{font-family:"Courier New",monospace;font-size:11pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.c{color:#086b73;font-weight:bold}.sec{display:block;margin-top:1em;font-weight:bold;color:#526170}.diagrams{margin-top:26px;page-break-inside:avoid}.diagrams h2{font-size:15px;margin:0 0 10px}.chg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.cd{margin:0;text-align:center;break-inside:avoid}.cd figcaption{font-weight:bold;font-size:12px;color:#086b73}.cd svg{width:100%;height:auto;max-width:102px;color:#17212b}.ap{display:block;font-size:10px;color:#586575}@media print{body{max-width:none;margin:0;padding:0 8mm}.cd{break-inside:avoid}}@media(max-width:650px){.chg{grid-template-columns:repeat(3,minmax(0,1fr))}}</style></head><body><h1>'+safeTitle+'</h1>'+(safeArtist?'<p class="artist">'+safeArtist+'</p>':"")+'<pre>'+body+'</pre>'+diagramSection+'</body></html>';
+    '<style>@page{size:auto;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:24px auto;max-width:900px;padding:0 32px}h1{font-size:23px;margin:0 0 4px}.artist{color:#586575;margin:0 0 20px;font-size:12px}pre{font-family:"Courier New",monospace;font-size:11pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#000;-webkit-text-stroke:0.35px #000;text-shadow:0 0 0.5px #000}.c{color:#39878c;font-weight:bold;-webkit-text-stroke:0;text-shadow:none}.sec{display:block;margin-top:1em;font-weight:bold;color:#526170}.diagrams{margin-top:26px;page-break-inside:avoid}.diagrams h2{font-size:15px;margin:0 0 10px}.chg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.cd{margin:0;text-align:center;break-inside:avoid}.cd figcaption{font-weight:bold;font-size:12px;color:#086b73}.cd svg{width:100%;height:auto;max-width:102px;color:#17212b}.ap{display:block;font-size:10px;color:#586575}@media print{body{max-width:none;margin:0;padding:0 8mm}.cd{break-inside:avoid}}@media(max-width:650px){.chg{grid-template-columns:repeat(3,minmax(0,1fr))}}</style></head><body><h1>'+safeTitle+'</h1>'+(safeArtist?'<p class="artist">'+safeArtist+'</p>':"")+'<pre>'+body+'</pre>'+diagramSection+'</body></html>';
   w.document.open();w.document.write(html);w.document.close();
   w.onload=function(){w.focus();w.print()};
   w.onafterprint=function(){try{w.close()}catch(e){}};
