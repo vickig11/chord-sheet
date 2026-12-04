@@ -153,11 +153,11 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
   </div>
   <p class="status" id="status" role="status">Connect your song folder to list your PDFs here. They’re only read, never changed.</p>
   <div class="install-group">
-    <p class="install-heading">Use Chord Sheet on another device</p>
+    <p class="install-heading">Use Chord Sheet locally</p>
     <button id="downloadApp" type="button">Download for desktop</button>
     <p class="install-help">Save the app as <strong>chord-sheet.html</strong> on a Mac or Windows computer.</p>
     <button id="installApp" type="button">Install Chord Sheet</button>
-    <p class="install-help">For iOS and Android phones and tablets. On Android, use the browser’s Install option when available.</p>
+    <p class="install-help">For iOS and Android. On Android, use the browser’s Install option when available.</p>
   </div>
 </aside>
 
@@ -264,7 +264,7 @@ function renderPdfs(){var q=$("q").value.trim().toLowerCase(),ul=$("pdfs");ul.in
     b.append(t,m);b.onclick=function(){if(sv)openSong(sv.id);else openPdf(f)};li.append(b);ul.append(li)})}
 async function openPdf(f){try{say("Reading “"+f+"”…");var text=await extractPdf(dir?await(await dir.getFileHandle(f)).getFile():pdfMap[f]);
   if(!text){say("No text found in this PDF. Scanned or image-only PDFs can’t be read.");return}
-  setEditing(true,true);pendingSrc=f;$("en").value="Original";$("et").value=f.replace(/\.pdf$/i,"");$("eb").value=text;autoKey();say("Check the song, then click Save new song.")}
+  setEditing(true,true);pendingSrc=f;$("en").value="Original";$("et").value=f.replace(/\.pdf$/i,"");$("eb").value=text;autoKey();say("Check the song, then click Save song.")}
   catch(e){say("Couldn’t read that PDF.")}}
 $("q").oninput=renderList;
 function openSong(id){var s=find(id);if(!s)return;setEditing(false);song=s;cur=id;steps=0;capo=s.capo||0;$("capo").value=capo;setPlay(false);persist();render();renderList();if(!$("setsView").hidden)renderSets();window.scrollTo(0,0)}
@@ -324,7 +324,7 @@ $("theme").onclick=function(){var r=document.documentElement,dark=r.getAttribute
 /* ---- editing ---- */
 function setEditing(on,blank){pendingSrc=null;$("main").classList.toggle("editing",on);$("edit").textContent=on?"Back to song":"Edit song";
   if(!on)return;setPlay(false);editNew=!!blank;var s=blank?{name:"Original",title:"",artist:"",key:"",capo:0,body:""}:song;
-  $("saveUpd").hidden=blank;$("del").hidden=blank;$("saveUpd").disabled=!!song.locked;$("del").disabled=!!song.locked;$("imp").hidden=!blank;$("saveNew").textContent=blank?"Save new song":"Save as new version";
+  $("saveUpd").hidden=blank;$("del").hidden=blank;$("saveUpd").disabled=!!song.locked;$("del").disabled=!!song.locked;$("imp").hidden=!blank;$("saveNew").textContent=blank?"Save song":"Save as new version";
   $("en").value=s.name;$("et").value=s.title;$("ea").value=s.artist;$("ek").value=s.key;$("kh").hidden=true;$("ecapo").value=s.capo||0;$("eb").value=s.body;window.scrollTo(0,0)}
 $("edit").onclick=function(){setEditing(!$("main").classList.contains("editing"))};
 $("new").onclick=function(){setEditing(true,true)};
