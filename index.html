@@ -74,6 +74,10 @@ main.editing ~ #chords{display:none}
 .rm:hover{color:var(--ink);background:var(--bg)}
 .sbtns{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:10px}
 .status{font-size:12.5px;color:var(--mute);margin:8px 0 0;min-height:1em}
+.install-group{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.install-heading{font-size:13px;font-weight:700;margin:0 0 2px;color:var(--ink)}
+.install-group button{width:100%}
+.install-help{font-size:12px;line-height:1.4;color:var(--mute);margin:0 0 6px}
 main{flex:1;min-width:0}
 .sheet{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:28px clamp(16px,4vw,44px) 60vh}
 h1{font-size:28px;margin:0 0 2px;letter-spacing:-.01em}
@@ -148,8 +152,13 @@ pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs,15px)
     <p class="status" id="setHint"></p>
   </div>
   <p class="status" id="status" role="status">Connect your song folder to list your PDFs here. They’re only read, never changed.</p>
-  <button id="downloadApp" type="button" style="width:100%;margin-top:10px">Download this App</button>
-  <button id="installApp" type="button" style="width:100%;margin-top:6px">Install Chord Sheet</button>
+  <div class="install-group">
+    <p class="install-heading">Use Chord Sheet on another device</p>
+    <button id="downloadApp" type="button">Download for desktop</button>
+    <p class="install-help">Save the app as <strong>chord-sheet.html</strong> on a Mac or Windows computer.</p>
+    <button id="installApp" type="button">Install Chord Sheet</button>
+    <p class="install-help">For iOS and Android phones and tablets. On Android, use the browser’s Install option when available.</p>
+  </div>
 </aside>
 
 <main id="main">
@@ -259,7 +268,8 @@ async function openPdf(f){try{say("Reading “"+f+"”…");var text=await extra
   catch(e){say("Couldn’t read that PDF.")}}
 $("q").oninput=renderList;
 function openSong(id){var s=find(id);if(!s)return;setEditing(false);song=s;cur=id;steps=0;capo=s.capo||0;$("capo").value=capo;setPlay(false);persist();render();renderList();if(!$("setsView").hidden)renderSets();window.scrollTo(0,0)}
-$("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");$("tog").setAttribute("aria-expanded",!c)};
+function syncSongsButton(){var visible=!$("lay").classList.contains("collapsed");$("tog").classList.toggle("on",visible);$("tog").setAttribute("aria-expanded",visible)}
+$("tog").onclick=function(){var c=$("lay").classList.toggle("collapsed");syncSongsButton()};
 $("barToggle").onclick=function(){var hidden=document.body.classList.toggle("bar-hidden"),b=$("barToggle");b.setAttribute("aria-expanded",!hidden);b.setAttribute("aria-label",hidden?"Show controls":"Hide controls");b.innerHTML=hidden?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6 6 6-6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>';bh()};
 function bh(){document.documentElement.style.setProperty("--bh",document.body.classList.contains("bar-hidden")?"0px":$("bar").offsetHeight+"px")}
 window.addEventListener("resize",bh);
@@ -295,8 +305,9 @@ $("down").onclick=function(){keyMove(-1)};
 $("reset").onclick=function(){steps=0;capo=song.capo||0;$("capo").value=capo;render();markDirty()};
 $("capo").onchange=function(){capo=+this.value;render();markDirty()};
 $("acc").onchange=function(){pref=this.value;render();markDirty()};
-$("fp").onclick=function(){size=Math.min(28,size+1);render();markDirty()};
-$("fm").onclick=function(){size=Math.max(10,size-1);render();markDirty()};
+function saveFontSize(){try{localStorage.setItem("chordsheet-font-size",String(size))}catch(e){}}
+$("fp").onclick=function(){size=Math.min(28,size+1);render();saveFontSize();markDirty()};
+$("fm").onclick=function(){size=Math.max(10,size-1);render();saveFontSize();markDirty()};
 function tick(t){if(!playing)return;var dt=(t-last)/1000;last=t;
   acc+=dt*(+$("speed").value)*6;var px=Math.floor(acc);
   if(px>=1){acc-=px;var before=window.scrollY;window.scrollBy(0,px);
@@ -506,7 +517,7 @@ async function openSession(file){
     cur=find(data.currentSongId)?data.currentSongId:"sample";song=find(cur)||SAMPLE;
     var p=data.preferences||{};
     steps=Number.isFinite(p.steps)?p.steps:0;capo=Number.isFinite(p.capo)?Math.max(0,Math.min(6,p.capo)):(song.capo||0);
-    pref=p.accidentals==="b"?"b":"#";size=Number.isFinite(p.fontSize)?Math.max(10,Math.min(28,p.fontSize)):15;
+    pref=p.accidentals==="b"?"b":"#";size=Number.isFinite(p.fontSize)?Math.max(10,Math.min(28,p.fontSize)):15;saveFontSize();
     if(p.theme==="dark"||p.theme==="light")document.documentElement.setAttribute("data-theme",p.theme);
     else document.documentElement.removeAttribute("data-theme");
     $("capo").value=capo;$("acc").value=pref;
@@ -571,7 +582,9 @@ window.addEventListener("beforeunload",function(e){if(sessionDirty){e.preventDef
 /* ---- start ---- */
 try{var storageTestKey="chordsheet-storage-test";localStorage.setItem(storageTestKey,"1");localStorage.removeItem(storageTestKey)}catch(storageTestError){storageAvailable=false}
 load();loadSets();showView("songs");
-if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed");$("tog").setAttribute("aria-expanded","false")}
+try{var storedFontSize=Number(localStorage.getItem("chordsheet-font-size"));if(Number.isFinite(storedFontSize)&&storedFontSize>=10&&storedFontSize<=28)size=storedFontSize}catch(e){}
+if(matchMedia("(max-width:760px)").matches){$("lay").classList.add("collapsed")}
+syncSongsButton();
 capo=song.capo||0;$("capo").value=capo;render();renderList();bh();setCh(showCh);
 /* Startup restoration is not a user edit. */
 sessionDirty=false;$("sessionStatus").textContent="";
